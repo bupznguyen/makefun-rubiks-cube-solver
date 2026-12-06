@@ -20,7 +20,7 @@
 // No network, no clock, no randomness; standard library only (node:fs,
 // node:path). All lookup tables are computed at startup, so the repository
 // stays far under the 1 MiB cap.
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // ---------------------------------------------------------------------------
@@ -632,5 +632,10 @@ for (const id of readdirSync(INPUT_DIR).sort()) {
   // better than a 0-point file.
   if (!solved(applyMoves(cube, moves))) throw new Error('solution does not solve ' + id);
   mkdirSync(join(OUTPUT_DIR, id), { recursive: true });
-  writeFileSync(join(OUTPUT_DIR, id, 'solution.txt'), moves.map(moveName).join(' ') + '\n', 'utf8');
+  const outFile = join(OUTPUT_DIR, id, 'solution.txt');
+  writeFileSync(outFile, moves.map(moveName).join(' ') + '\n', 'utf8');
+  // Pin the file mode explicitly: the grader checks 0644, and the mode a
+  // plain write leaves behind depends on the process umask. (Never chmod
+  // the output directory itself.)
+  chmodSync(outFile, 0o644);
 }
